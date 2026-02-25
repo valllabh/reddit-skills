@@ -4,86 +4,72 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This repository contains a collection of Claude Code skills (plugins) for interacting with Reddit. Skills are developed here and installed globally for use across projects. Each skill follows the established SKILL.md convention used in `~/.claude/skills/`.
+Single Claude Code skill (`reddit`) for Reddit research and analysis. One skill with smart intent routing across 5 paths. No auth, no config, no background processes. Uses Reddit's public JSON API (`.json` URL suffix).
 
 ## Architecture
 
-### Skill Structure
-
-Each skill lives in its own directory under `skills/`:
+Single file design: all logic lives in `skills/reddit/SKILL.md` (prompt instructions). No shell scripts, no helper files.
 
 ```
-skills/
-  reddit-search/
-    SKILL.md          # Skill definition with YAML frontmatter + workflow docs
-    lib/              # Supporting scripts (Python/shell)
-  reddit-thread/
-    SKILL.md
-    lib/
-  ...
-shared/
-  reddit-auth.sh      # Shared OAuth2 token management
-  reddit-api.sh       # Common API helper functions
-  config.env.example   # Template for credentials
+reddit-skills/
+  CLAUDE.md
+  Makefile                    # install, validate, test
+  skills/
+    reddit/
+      SKILL.md                # The entire skill (~236 lines)
+  _bmad/                      # BMAD framework (not part of skill)
+  _bmad-output/               # Planning artifacts
 ```
 
-### SKILL.md Convention
+### SKILL.md Section Order (mandatory)
 
-Every skill must have a `SKILL.md` with:
-- YAML frontmatter: `name`, `description` (with trigger phrases in quotes), `argument-hint`, `allowed-tools`
-- Markdown body: Configuration, Before You Begin, numbered Steps, Error Handling table
-- Skill names use kebab case prefixed with `reddit-` (e.g., `reddit-search`, `reddit-thread`)
+1. YAML Frontmatter (name, description, argument-hint, allowed-tools)
+2. Skill Overview
+3. Prerequisites Check (jq verification)
+4. Intent Detection Rules (priority routing table)
+5. Path: Topic Research
+6. Path: Thread Analysis
+7. Path: Subreddit Profile
+8. Path: User Profile
+9. Path: Comparison
+10. Output Formatting Rules
+11. Error Handling Rules
+
+New paths go before Output Formatting Rules. Never reorder existing paths.
 
 ### Reddit API
 
-- **Auth**: OAuth2 script type app using password grant (`client_id:client_secret` via HTTP Basic Auth)
-- **Base URL**: `https://oauth.reddit.com` (not www.reddit.com)
-- **Rate limit**: 100 queries per minute (OAuth), 10 QPM unauthenticated
-- **Required**: Descriptive `User-Agent` header (Reddit blocks generic agents)
-- **Pagination**: `after`, `before`, `limit` (max 100 per request)
-- **Credentials**: Stored in `~/.config/reddit-skills/config.env` (never committed)
+- **No auth**: Public `.json` endpoints only
+- **Base URL**: `https://www.reddit.com` (never oauth.reddit.com)
+- **Rate limit**: 10 QPM unauthenticated
+- **User Agent**: `reddit-skill:v1.0 (claude-code-skill by u/valllabh)`
+- **Dependencies**: `curl` + `jq`
 
-### Shared Utilities
+### Intent Routing (5 paths)
 
-`shared/` contains reusable auth and API helpers that all skills source. Token refresh is handled automatically. Rate limit headers (`X-Ratelimit-Used`, `X-Ratelimit-Remaining`, `X-Ratelimit-Reset`) are tracked.
-
-## Planned Skills
-
-| Skill | Purpose | Reddit Scopes |
+| Priority | Pattern | Path |
 |---|---|---|
-| `reddit-search` | Search posts across Reddit or within specific subreddits | `read` |
-| `reddit-thread` | Fetch and analyze a thread (post + comments) with AI summary | `read` |
-| `reddit-subreddit` | Explore subreddit metadata, rules, stats | `read` |
-| `reddit-trending` | Fetch hot/rising/top posts from subreddits | `read` |
-| `reddit-user` | Summarize a user's recent activity and interests | `read` |
-| `reddit-monitor` | Watch subreddits for keyword matches | `read` |
-| `reddit-digest` | Generate digest of top posts from a subreddit list | `read` |
-| `reddit-sentiment` | Analyze sentiment around a topic across subreddits | `read` |
+| 1 | Reddit URL | Thread Analysis |
+| 2 | u/username | User Profile |
+| 3 | Comparison language (vs, compare) | Comparison |
+| 4 | r/subreddit + topic | Topic Research (scoped) |
+| 5 | r/subreddit alone | Subreddit Profile |
+| 6 | Default | Topic Research (global) |
 
 ## Commands
 
 ```bash
-# Install a skill globally
-make install SKILL=reddit-search
-
-# Install all skills globally
-make install-all
-
-# Validate all SKILL.md files have correct frontmatter
-make validate
-
-# Run tests
-make test
-
-# List all available skills
-make list
+make install      # Copy SKILL.md to ~/.claude/skills/reddit/
+make validate     # Check SKILL.md has valid frontmatter
+make test         # Smoke test Reddit API reachability
+make list         # Show skill info
 ```
 
-## Development Guidelines
+## Key Patterns
 
-- All skills are read only (scope: `read`). Write operations (post, vote, comment) require explicit user confirmation and separate scope grants.
-- Skills must handle rate limiting gracefully and surface remaining quota to the user.
-- Each skill should work independently but share auth/API helpers from `shared/`.
-- Trigger phrases in skill descriptions should cover natural language variations (minimum 5 triggers).
-- Error handling tables must cover auth failures, rate limits, not found, and API errors.
-- Log execution to `logs/skill-executions/{skill-name}/` using timestamped markdown files.
+- curl always uses `-s -A "reddit-skill:v1.0 (claude-code-skill by u/valllabh)"`
+- jq filters extract only: title, author, score, num_comments, permalink, selftext/body, created_utc, subreddit
+- jq filters convert `created_utc` with `| todate`
+- Never extract: awards, flair, media, thumbnail, gildings
+- Output format: `## [Type]: [Query]`, Source/Period/Results metadata, content, Sources list
+- Error format: `**Error:**` / `**Action:**` (never show raw JSON)
