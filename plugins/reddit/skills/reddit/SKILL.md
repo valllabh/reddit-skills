@@ -1,5 +1,6 @@
 ---
 name: reddit
+version: 1.0.0
 description: >
   Search, analyze, and research Reddit content. Triggers on
   "reddit search", "reddit thread", "reddit research",

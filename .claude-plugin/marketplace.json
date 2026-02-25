@@ -1,0 +1,22 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "valllabh-reddit-skill",
+  "description": "Reddit research and analysis skill for Claude Code",
+  "owner": {
+    "name": "Vallabh Joshi",
+    "email": "vallabh.joshi@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "reddit",
+      "description": "Search, analyze, and research Reddit content.",
+      "version": "1.0.0",
+      "author": {
+        "name": "Vallabh Joshi",
+        "email": "vallabh.joshi@gmail.com"
+      },
+      "source": "./plugins/reddit",
+      "category": "research"
+    }
+  ]
+}

@@ -1,7 +1,7 @@
-SKILL_SRC = skills/reddit/SKILL.md
+SKILL_SRC = plugins/reddit/skills/reddit/SKILL.md
 SKILL_DEST = $(HOME)/.claude/skills/reddit/SKILL.md
 
-.PHONY: install validate test list
+.PHONY: install validate test list dev
 
 install: validate
 	@mkdir -p $(dir $(SKILL_DEST))
@@ -24,3 +24,8 @@ list:
 	@echo "reddit skill"
 	@echo "  Source: $(SKILL_SRC)"
 	@echo "  Installed: $(SKILL_DEST)"
+
+dev: validate
+	@mkdir -p $(dir $(SKILL_DEST))
+	@cp $(SKILL_SRC) $(SKILL_DEST)
+	@echo "Dev: copied skill to $(SKILL_DEST) for local testing"

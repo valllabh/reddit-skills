@@ -4,26 +4,35 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Single Claude Code skill (`reddit`) for Reddit research and analysis. One skill with smart intent routing across 5 paths. No auth, no config, no background processes. Uses Reddit's public JSON API (`.json` URL suffix).
+Claude Code plugin (`reddit`) for Reddit research and analysis. Distributed via the Claude Code plugin marketplace. One skill with smart intent routing across 5 paths. No auth, no config, no background processes. Uses Reddit's public JSON API (`.json` URL suffix).
 
 ## Architecture
 
-Single file design: all logic lives in `skills/reddit/SKILL.md` (prompt instructions). No shell scripts, no helper files.
+Plugin marketplace format following the `valllabh/skill-manager` pattern. All skill logic lives in a single SKILL.md file.
 
 ```
-reddit-skills/
-  CLAUDE.md
-  Makefile                    # install, validate, test
-  skills/
+claude-reddit-skill/
+  .claude-plugin/
+    marketplace.json              # Marketplace entry point
+  plugins/
     reddit/
-      SKILL.md                # The entire skill (~236 lines)
-  _bmad/                      # BMAD framework (not part of skill)
-  _bmad-output/               # Planning artifacts
+      .claude-plugin/
+        plugin.json               # Plugin manifest
+      skills/
+        reddit/
+          SKILL.md                # The entire skill (~240 lines)
+  CLAUDE.md
+  Makefile                        # validate, test, dev, install
+  README.md
+  LICENSE
+  .gitignore
+  _bmad/                          # BMAD framework (planning reference)
+  _bmad-output/                   # Planning artifacts
 ```
 
 ### SKILL.md Section Order (mandatory)
 
-1. YAML Frontmatter (name, description, argument-hint, allowed-tools)
+1. YAML Frontmatter (name, version, description, argument-hint, allowed-tools)
 2. Skill Overview
 3. Prerequisites Check (jq verification)
 4. Intent Detection Rules (priority routing table)
@@ -56,6 +65,15 @@ New paths go before Output Formatting Rules. Never reorder existing paths.
 | 5 | r/subreddit alone | Subreddit Profile |
 | 6 | Default | Topic Research (global) |
 
+## Distribution
+
+Published as a Claude Code plugin marketplace package.
+
+- **Marketplace name**: `valllabh-reddit-skill`
+- **Plugin name**: `reddit`
+- **Install**: `/plugin install valllabh/claude-reddit-skill`
+- **Repo**: `github.com/valllabh/claude-reddit-skill`
+
 ## Commands
 
 ```bash
@@ -63,6 +81,7 @@ make install      # Copy SKILL.md to ~/.claude/skills/reddit/
 make validate     # Check SKILL.md has valid frontmatter
 make test         # Smoke test Reddit API reachability
 make list         # Show skill info
+make dev          # Copy to ~/.claude/skills/reddit/ for local testing
 ```
 
 ## Key Patterns
